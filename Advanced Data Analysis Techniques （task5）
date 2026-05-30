@@ -1,0 +1,97 @@
+library(vegan)
+#--------------------start-------------------------------
+# Get current working directory
+getwd()
+#----------------read dataset----------------------------
+data<-read.table("data.txt",header=TRUE,sep="\t",check.names = FALSE)
+summary (data)
+data
+rownames(data)<-data[,1]
+data<-data[,-1]
+data
+# Non-metric multidimensional scaling (NMDS) using Euclidean distances
+# Perform NMDS ordination based on Euclidean distances.
+# Euclidean distance is suitable for quantitative data but may be less appropriate
+# for ecological community data due to sensitivity to double zeros.
+# The metaMDS function automatically runs multiple random starts and scales the solution.
+ord <- metaMDS(data, distance = "euclidean")
+
+#Visualisation of NMDS results
+plot(ord, type = "n")                     # Create empty plot (axes only)
+points(ord, disp = "sites", pch = 21,
+       cex = 2.5, lwd = 2.5, col = "red") # Add site points (samples)
+text(ord, display = "site", cex = 0.7,
+     col = "red", pos = 3)                         # Label sites with their names
+
+
+# Cluster analysis with Euclidean distances欧几里得距离的聚类分析
+# Compute Euclidean distance matrix between sites#计算站点之间的欧氏距离矩阵
+d<-vegdist(data,method="euclidean")d<-vegdist(data,method="euclidean")
+# Perform hierarchical agglomerative clustering using average linkage (UPGMA)#使用平均链接（UPGMA）执行分层聚集聚类
+fit<-hclust(d, method="average")fit<-hclust(d, method="average")
+
+# Visualise the dendrogram with labels aligned at the baseline可视化树状图，标签在基线对齐
+plot(fit, hang =-1)   图（fit, hang =-1）
+# Simple dendrogram plot (default parameters)#简单树形图（默认参数）
+plot(fit)   情节(适合)
+
+
+#/////////////////////////////////////////////////////////////
+#Non-metric multidimensional scaling (NMDS) with Bray–Curtis dissimilarities非度量多维尺度（NMDS）与Bray&ndash；Curtis差异
+# Bray–Curtis is a standard ecological distance measure that ignores double zeros# Bray&ndash；Curtis是一个标准的生态距离度量，忽略了双零
+# and is robust for abundance data.#，对于丰富的数据是稳健的。
+# The metaMDS function automatically runs multiple random starts and scales the final solution.# metaMDS函数自动运行多个随机启动并扩展最终解决方案。
+ord <- metaMDS(data, distance = "bray")
+
+#Fit significant species vectors, only keep significant vectors with p ≤ 0.05
+fit_sp <- envfit(ord, data, permutations = 999)
+
+#Perform UPGMA clustering based on Bray–Curtis distance
+#Compute Bray–Curtis dissimilarity matrix between sites
+d<-vegdist(data,method="bray")
+#Perform hierarchical agglomerative clustering using average linkage (UPGMA)#使用平均链接（UPGMA）执行分层聚集聚类
+fit<-hclust(d, method="average")fit<-hclust(d, method="average")
+
+#Cut dendrogram into 2-3 clusters, here we use k=3 (can change to k=2)#将树突图切成2-3个簇，这里我们使用k=3（可以改为k=2）
+cluster <- cutree(fit, k=3)聚类<；- cutree（fit, k=3）
+
+#Visualise dendrogram with labels aligned at the baseline可视化树状图，标签在基线对齐
+plot(fit, hang =-1)   图（fit, hang =-1）
+#Simple dendrogram plot (default parameters)
+plot(fit)   情节(适合)
+
+#Visualisation of NMDS results with clusters, ellipses and arrows
+plot(ord, type = "n")   情节（文字，type = "n"）
+#Add site points coloured by cluster identity
+points(ord, disp="sites", pch=21, cex=2.5, lwd=2.5, bg = cluster)
+#Add confidence ellipses for each cluster
+ordiellipse(ord, cluster, conf=0.95, lwd=2)
+#Add significant species arrows with p ≤ 0.05
+plot(fit_sp, p.max=0.05, col="red")
+#Add non-overlapping site labels
+orditorp(ord, display="sites", cex=0.7)Orditorp （word, display="sites", cex=0.7）
+
+#Perform PERMANOVA test for cluster differences#对集群差异执行PERMANOVA测试
+#Use Bray–Curtis distance with 999 permutations
+permanova <- adonis2(data ~ cluster, distance="bray", permutations=999)
+#Print PERMANOVA results including R² and p-value
+print(permanova)
+
+#/////////////////////////////////////////////////////////////
+# Non-metric multidimensional scaling (NMDS) with Jaccard distance
+ord <- metaMDS(data, distance = "jaccard")
+
+
+plot(ord, type = "n")
+points(ord, disp="sites", pch=21, cex=2.5, lwd=2.5, col = "red")
+text(ord, display = "site", cex=0.7, col="red", pos = 3)
+
+# Cluster analysis with Jaccard distance
+# Compute Jaccard dissimilarity matrix
+d<-vegdist(data,method="jaccard")
+# Hierarchical clustering using average linkage (UPGMA)
+fit<-hclust(d, method="average")
+# Visualise dendrogram with labels aligned
+plot(fit, hang =-1)
+# Default dendrogram plot
+plot(fit)
